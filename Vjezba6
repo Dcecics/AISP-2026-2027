@@ -1,3 +1,4 @@
+
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,22 +24,23 @@ int Push(Cvor** head) {
     }
 
     novi->elem = broj;
-    novi->next = *head;
-    *head = novi;
+    novi->next = (*head)->next;
+    (*head)->next = novi;
 
     printf("Dodan %d\n", broj);
     return OK;
 }
 
 int Pop(Cvor** head, int* outBroj) {
-    if (*head == NULL) {
+    if ((*head)->next == NULL) {
         printf("Stog je prazan\n");
         return ERR_EMPTY;
     }
 
-    Cvor* temp = *head;
+    Cvor* temp = (*head)->next;
     *outBroj = temp->elem;
-    *head = (*head)->next;
+
+    (*head)->next = temp->next;
     free(temp);
 
     printf("Uklonjen %d\n", *outBroj);
@@ -46,16 +48,20 @@ int Pop(Cvor** head, int* outBroj) {
 }
 
 int IspisStog(Cvor* head) {
-    if (head == NULL) {
+    if (head->next == NULL) {
         printf("Stog prazan\n");
         return ERR_EMPTY;
     }
 
     printf("Stog: ");
-    while (head) {
+
+    head = head->next;
+
+    while (head != NULL) {
         printf("%d ", head->elem);
         head = head->next;
     }
+
     printf("\n");
     return OK;
 }
@@ -72,31 +78,26 @@ int Enqueue(Cvor** head, Cvor** tail) {
     novi->elem = broj;
     novi->next = NULL;
 
-    if (*tail == NULL) {
-        *head = novi;
-        *tail = novi;
-    }
-    else {
-        (*tail)->next = novi;
-        *tail = novi;
-    }
+    (*tail)->next = novi;
+    *tail = novi;
 
     printf("Dodan %d\n", broj);
     return OK;
 }
 
 int Dequeue(Cvor** head, Cvor** tail, int* outBroj) {
-    if (*head == NULL) {
+    if ((*head)->next == NULL) {
         printf("Red prazan\n");
         return ERR_EMPTY;
     }
 
-    Cvor* temp = *head;
+    Cvor* temp = (*head)->next;
     *outBroj = temp->elem;
-    *head = (*head)->next;
 
-    if (*head == NULL) {
-        *tail = NULL;
+    (*head)->next = temp->next;
+
+    if ((*head)->next == NULL) {
+        *tail = *head;
     }
 
     free(temp);
@@ -106,22 +107,26 @@ int Dequeue(Cvor** head, Cvor** tail, int* outBroj) {
 }
 
 int IspisRed(Cvor* head) {
-    if (head == NULL) {
+    if (head->next == NULL) {
         printf("Red prazan\n");
         return ERR_EMPTY;
     }
 
     printf("Red: ");
-    while (head) {
+
+    head = head->next;
+
+    while (head != NULL) {
         printf("%d ", head->elem);
         head = head->next;
     }
+
     printf("\n");
     return OK;
 }
 
 void freeMem(Cvor* head) {
-    while (head) {
+    while (head != NULL) {
         Cvor* next = head->next;
         free(head);
         head = next;
@@ -152,6 +157,7 @@ int simStog(Cvor** stog) {
 
     do {
         MeniStog();
+
         if (scanf("%d", &izbor) != 1) {
             printf("Krivi unos\n");
             int c;
@@ -162,25 +168,29 @@ int simStog(Cvor** stog) {
         switch (izbor) {
         case 1: {
             int st = Push(stog);
+
             if (st != OK) {
-                freeMem(*stog);
-                *stog = NULL;
                 return st;
             }
             break;
         }
+
         case 2:
             Pop(stog, &x);
             break;
+
         case 3:
             IspisStog(*stog);
             break;
+
         case 0:
             printf("Povratak\n");
             break;
+
         default:
             printf("Neispravan izbor\n");
         }
+
     } while (izbor != 0);
 
     return OK;
@@ -194,6 +204,7 @@ int simRed(Cvor** head, Cvor** tail) {
 
     do {
         MeniRed();
+
         if (scanf("%d", &izbor) != 1) {
             printf("Krivi unos\n");
             int c;
@@ -202,29 +213,31 @@ int simRed(Cvor** head, Cvor** tail) {
         }
 
         switch (izbor) {
-        case 1:
-        {
+        case 1: {
             int st = Enqueue(head, tail);
+
             if (st != OK) {
-                freeMem(*head);
-                *head = NULL;
-                *tail = NULL;
                 return st;
             }
             break;
         }
+
         case 2:
             Dequeue(head, tail, &x);
             break;
+
         case 3:
             IspisRed(*head);
             break;
+
         case 0:
             printf("Povratak\n");
             break;
+
         default:
             printf("Neispravan izbor\n");
         }
+
     } while (izbor != 0);
 
     return OK;
@@ -233,9 +246,20 @@ int simRed(Cvor** head, Cvor** tail) {
 int main(void) {
     srand((unsigned)time(NULL));
 
-    Cvor* stog = NULL;
-    Cvor* redHead = NULL;
-    Cvor* redTail = NULL;
+    Cvor* stog = (Cvor*)malloc(sizeof(Cvor));
+    Cvor* redHead = (Cvor*)malloc(sizeof(Cvor));
+
+    if (stog == NULL || redHead == NULL) {
+        printf("Greska u alokaciji\n");
+        free(stog);
+        free(redHead);
+        return ERR_ALLOC;
+    }
+
+    stog->next = NULL;
+
+    redHead->next = NULL;
+    Cvor* redTail = redHead;
 
     int izbor = 0;
     int st = 0;
@@ -243,8 +267,7 @@ int main(void) {
     do {
         printf("\n 1) Simulacija stoga:\n");
         printf(" 2) Simulacija reda:\n");
-        printf(" 3) Izlaz:\n");
-
+        printf(" 0) Izlaz:\n");
 
         printf(" Izaberi: ");
 
@@ -259,31 +282,37 @@ int main(void) {
 
         case 1:
             st = simStog(&stog);
+
             if (st != OK) {
                 freeMem(stog);
                 freeMem(redHead);
                 return st;
             }
             break;
+
         case 2:
             st = simRed(&redHead, &redTail);
+
             if (st != OK) {
                 freeMem(stog);
                 freeMem(redHead);
                 return st;
             }
             break;
+
         case 0:
             printf("Izlaz\n");
             break;
+
         default:
             printf("Neispravan izbor\n");
             break;
         }
+
     } while (izbor != 0);
 
     freeMem(stog);
     freeMem(redHead);
 
-    return 0;
+    return OK;
 }
