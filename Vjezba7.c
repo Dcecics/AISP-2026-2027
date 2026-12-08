@@ -21,19 +21,22 @@ typedef struct Red {
 } Red;
 
 int velicinaStoga(Stog* head) {
-    if (head == NULL) return 0;
+    int brojac = 0;
+    Stog* temp = head->next;
 
-    int brojac = 1;
-    Stog* temp = head;
-    while (temp->next != head) {
+    while (temp != head) {
         brojac++;
         temp = temp->next;
     }
+
     return brojac;
 }
 
-int Push(Stog** head, int maxVelicina, int* outDodani, int* outObrisani, int* obrisanoFlag) {
+int Push(Stog* head, int maxVelicina, int* outDodani,
+    int* outObrisani, int* obrisanoFlag) {
+
     *obrisanoFlag = 0;
+
     if (maxVelicina <= 0) return ERR_INPUT;
 
     int slucBr = rand() % 91 + 10;
@@ -43,20 +46,14 @@ int Push(Stog** head, int maxVelicina, int* outDodani, int* outObrisani, int* ob
 
     novi->elem = slucBr;
 
-    if (*head == NULL) {
-        novi->next = novi;
-        *head = novi;
-        if (outDodani) *outDodani = slucBr;
-        return OK;
-    }
-
-    int trenutnaVelicina = velicinaStoga(*head);
+    int trenutnaVelicina = velicinaStoga(head);
 
     if (trenutnaVelicina >= maxVelicina) {
-        Stog* temp = *head;
-        Stog* prev = NULL;
 
-        while (temp->next != *head) {
+        Stog* temp = head->next;
+        Stog* prev = head;
+
+        while (temp->next != head) {
             prev = temp;
             temp = temp->next;
         }
@@ -64,209 +61,247 @@ int Push(Stog** head, int maxVelicina, int* outDodani, int* outObrisani, int* ob
         if (outObrisani) *outObrisani = temp->elem;
         *obrisanoFlag = 1;
 
-        if (temp == *head) {
-            free(temp);
-            novi->next = novi;
-            *head = novi;
-        }
-        else {
-            //izbaci zadnji ubaci novi ka heaad
-            prev->next = *head;      //predzadnji sad pokazuje na head
-            novi->next = *head;
+        prev->next = head;
 
-            //zadnji pokazuje na novi
-            prev->next = novi;
+        free(temp);
+    }
 
-            //oslobadan stari zadnji
-            free(temp);
-            *head = novi;
-        }
-    }
-    else {
-        //novi postaje head zadnji pokazuje na novog
-        Stog* zadnji = *head;
-        while (zadnji->next != *head) {
-            zadnji = zadnji->next;
-        }
-        novi->next = *head;
-        zadnji->next = novi;
-        *head = novi;
-    }
+    novi->next = head->next;
+    head->next = novi;
 
     if (outDodani) *outDodani = slucBr;
+
     return OK;
 }
 
-int Pop(Stog** head, int* outVrijednost) {
-    if (*head == NULL) return ERR_EMPTY;
+int Pop(Stog* head, int* outVrijednost) {
 
-    Stog* temp = *head;
+    if (head->next == head) return ERR_EMPTY;
+
+    Stog* temp = head->next;
+
     int vrijednost = temp->elem;
 
-    if (temp->next == temp) {
-        free(temp);
-        *head = NULL;
-        if (outVrijednost) *outVrijednost = vrijednost;
-        return OK;
-    }
+    head->next = temp->next;
 
-    Stog* zadnji = *head;
-    while (zadnji->next != *head) {
-        zadnji = zadnji->next;
-    }
-
-    *head = temp->next;
-    zadnji->next = *head;
     free(temp);
 
     if (outVrijednost) *outVrijednost = vrijednost;
+
     return OK;
 }
 
 int ispisStoga(Stog* head) {
-    if (head == NULL) {
+
+    if (head->next == head) {
         printf("Stog je prazan\n");
         return ERR_EMPTY;
     }
 
     printf("Stog: ");
-    Stog* temp = head;
-    do {
+
+    Stog* temp = head->next;
+
+    while (temp != head) {
         printf("%d ", temp->elem);
         temp = temp->next;
-    } while (temp != head);
+    }
+
     printf("\n");
+
     return OK;
 }
 
+
 void obrisiStog(Stog* head) {
+
     if (head == NULL) return;
 
     Stog* temp = head->next;
+
     while (temp != head) {
         Stog* next = temp->next;
         free(temp);
         temp = next;
     }
+
     free(head);
 }
 
-int Enqueue(Red** head, int* outElem, int* outPrioritet) {
+int Enqueue(Red* head, int* outElem, int* outPrioritet) {
+
     int slucBr = rand() % 91 + 10;
     int slucPrioritet = rand() % 5 + 1;
 
     Red* novi = (Red*)malloc(sizeof(Red));
+
     if (novi == NULL) return ERR_ALLOC;
 
     novi->elem = slucBr;
     novi->prioritet = slucPrioritet;
-    novi->next = NULL;
 
-    if (*head == NULL || (*head)->prioritet < slucPrioritet) {
-        novi->next = *head;
-        *head = novi;
+    Red* temp = head;
+
+  
+    while (temp->next != NULL &&
+        temp->next->prioritet >= slucPrioritet) {
+
+        temp = temp->next;
     }
-    else {
-        Red* temp = *head;
-        while (temp->next != NULL && temp->next->prioritet >= slucPrioritet) {
-            temp = temp->next;
-        }
-        novi->next = temp->next;
-        temp->next = novi;
-    }
+
+    novi->next = temp->next;
+    temp->next = novi;
 
     if (outElem) *outElem = slucBr;
     if (outPrioritet) *outPrioritet = slucPrioritet;
+
     return OK;
 }
 
-int Dequeue(Red** head, int* outElem, int* outPrioritet) {
-    if (*head == NULL) return ERR_EMPTY;
 
-    Red* temp = *head;
-    *head = temp->next;
+int Dequeue(Red* head, int* outElem, int* outPrioritet) {
+
+    if (head->next == NULL) return ERR_EMPTY;
+
+    Red* temp = head->next;
+
+    head->next = temp->next;
 
     if (outElem) *outElem = temp->elem;
     if (outPrioritet) *outPrioritet = temp->prioritet;
 
     free(temp);
+
     return OK;
 }
 
+
 int ispisReda(Red* head) {
-    if (head == NULL) {
+
+    if (head->next == NULL) {
         printf("Red prazan\n");
         return ERR_EMPTY;
     }
 
     printf("Red: ");
-    while (head) {
-        printf("%d(P:%d) ", head->elem, head->prioritet);
-        head = head->next;
+
+    Red* temp = head->next;
+
+    while (temp != NULL) {
+        printf("%d(P:%d) ", temp->elem, temp->prioritet);
+        temp = temp->next;
     }
+
     printf("\n");
+
     return OK;
 }
-
+// BRISANJE REDA
 void obrisiRed(Red* head) {
-    while (head) {
-        Red* next = head->next;
-        free(head);
-        head = next;
+
+    if (head == NULL) return;
+
+    Red* temp = head->next;
+
+    while (temp != NULL) {
+        Red* next = temp->next;
+        free(temp);
+        temp = next;
     }
+
+    free(head);
 }
 
 int main(void) {
+
     srand((unsigned)time(NULL));
 
-    Stog* stog = NULL;
-    Red* red = NULL;
+    
+    Stog* stog = (Stog*)malloc(sizeof(Stog));
+
+    if (stog == NULL) {
+        printf("Greska u alokaciji memorije\n");
+        return ERR_ALLOC;
+    }
+
+    stog->next = stog;
+
+   
+    Red* red = (Red*)malloc(sizeof(Red));
+
+    if (red == NULL) {
+        printf("Greska u alokaciji memorije\n");
+        obrisiStog(stog);
+        return ERR_ALLOC;
+    }
+
+    red->next = NULL;
 
     int unos = 0;
     int maxVelicina = 0;
 
     printf("Unesite max vel cirk stoga: ");
+
     if (scanf("%d", &maxVelicina) != 1) {
         printf("Krivi unos\n");
+        obrisiStog(stog);
+        obrisiRed(red);
         return ERR_INPUT;
     }
+
     if (maxVelicina <= 0) {
         printf("Mora bit veca od 0\n");
+        obrisiStog(stog);
+        obrisiRed(red);
         return ERR_INPUT;
     }
 
     do {
+
         printf("\nCIRKULARNI STOG:\n");
         printf("1 - PUSH\n");
         printf("2 - POP\n");
         printf("3 - Ispis stoga\n");
+
         printf("RED S PRIORITETOM:\n");
         printf("4 - ENQUEUE\n");
         printf("5 - DEQUEUE\n");
         printf("6 - Ispis reda\n");
+
         printf("0 - Izlaz\n");
         printf("Izbor: ");
 
         if (scanf("%d", &unos) != 1) {
+
             printf("Krivi unos\n");
+
             int c;
             while ((c = getchar()) != '\n' && c != EOF);
+
             continue;
         }
 
         int st = OK;
 
         switch (unos) {
+
         case 0:
             printf("Izlaz\n");
             break;
 
         case 1: {
-            int dodan = 0, obrisan = 0, obrisano = 0;
-            st = Push(&stog, maxVelicina, &dodan, &obrisan, &obrisano);
+            int dodan = 0;
+            int obrisan = 0;
+            int obrisano = 0;
+
+            st = Push(stog, maxVelicina,
+                &dodan, &obrisan, &obrisano);
+
             if (st == OK) {
                 printf("PUSH: %d\n", dodan);
-                if (obrisano) printf("Obrisan najstariji: %d\n", obrisan);
+
+                if (obrisano)
+                    printf("Obrisan najstariji: %d\n", obrisan);
             }
             else if (st == ERR_ALLOC) {
                 printf("Greska u alokaciji memorije\n");
@@ -274,13 +309,20 @@ int main(void) {
                 obrisiRed(red);
                 return ERR_ALLOC;
             }
+
             break;
         }
+
         case 2: {
             int x = 0;
-            st = Pop(&stog, &x);
-            if (st == OK) printf("POP: %d\n", x);
-            else printf("Stog prazan\n");
+
+            st = Pop(stog, &x);
+
+            if (st == OK)
+                printf("POP: %d\n", x);
+            else
+                printf("Stog prazan\n");
+
             break;
         }
 
@@ -289,23 +331,35 @@ int main(void) {
             break;
 
         case 4: {
-            int e = 0, p = 0;
-            st = Enqueue(&red, &e, &p);
-            if (st == OK) printf("ENQUEUE: %d (P:%d)\n", e, p);
+            int e = 0;
+            int p = 0;
+
+            st = Enqueue(red, &e, &p);
+
+            if (st == OK)
+                printf("ENQUEUE: %d (P:%d)\n", e, p);
+
             else if (st == ERR_ALLOC) {
                 printf("Greska u alokaciji memorije\n");
                 obrisiStog(stog);
                 obrisiRed(red);
                 return ERR_ALLOC;
             }
+
             break;
         }
 
-        case 5: { 
-            int e = 0, p = 0;
-            st = Dequeue(&red, &e, &p);
-            if (st == OK) printf("DEQUEUE: %d (P:%d)\n", e, p);
-            else printf("Red je prazan\n");
+        case 5: {
+            int e = 0;
+            int p = 0;
+
+            st = Dequeue(red, &e, &p);
+
+            if (st == OK)
+                printf("DEQUEUE: %d (P:%d)\n", e, p);
+            else
+                printf("Red je prazan\n");
+
             break;
         }
 
@@ -322,5 +376,6 @@ int main(void) {
 
     obrisiStog(stog);
     obrisiRed(red);
+
     return 0;
 }
